@@ -1,0 +1,14 @@
+# Deploy only the public practice site. Never commit personal question folders or exported answers.
+/*
+!/.gitignore
+!/.nojekyll
+!/README.md
+!/index.html
+!/site.css
+!/site.js
+!/library.js
+!/sample.js
+!/algocore-logo.jpg
+!/ap-csp-rover.webp
+!/Montserrat-Variable.ttf
+!/OFL.txt
