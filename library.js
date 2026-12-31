@@ -20,6 +20,13 @@ function assetURL(name) {
 function requireData(ok, message = 'The selected folder contains an invalid question bank.') {
   if (!ok) throw new Error(message);
 }
+// Enforce the same invariant for the bundled library, private imports and edits.
+function validKey(q, value) {
+  return !!q && (q.k===1 || q.k===2) && typeof value==='string'
+    && /^[A-D]{1,2}$/.test(value) && value.length===q.k
+    && value===[...new Set(value)].sort().join('');
+}
+const keyError='This library has missing or invalid answer keys. Choose the updated ap-csp-mcq folder. To use a single file, save a new .apcsp file from that folder.';
 function validateSets(sets, images) {
   requireData(Array.isArray(sets) && sets.length > 0 && sets.length <= 300);
   const ids = new Set(), files = new Map();
@@ -28,13 +35,14 @@ function validateSets(sets, images) {
   for (const t of sets) {
     requireData(t && number(t.id) && !ids.has(t.id) && [t.title,t.tag,t.src].every(isText));
     requireData(['topic','exam'].includes(t.kind) && Array.isArray(t.qs) && t.qs.length && t.qs.length <= 10000);
+    requireData(t.practiceKey==null || typeof t.practiceKey==='boolean');
     ids.add(t.id);
     const numbers = new Set();
     for (const q of t.qs) {
       requireData(q && number(q.n) && !numbers.has(q.n) && [1,2].includes(q.k));
       numbers.add(q.n);
-      requireData(isText(q.t) && isText(q.a) && /^(?:[A-D]{1,2})?$/.test(q.a));
-      requireData(!q.a || (q.a.length===q.k && q.a===[...new Set(q.a)].sort().join('')));
+      requireData(isText(q.t) && (q.note==null || isText(q.note)));
+      requireData(validKey(q,q.a),keyError);
       requireData(q.why==null || isText(q.why));
       requireData(q.p==null || number(q.p));
       requireData(q.ctx==null || Array.isArray(q.ctx));
@@ -101,8 +109,8 @@ function savePack(){
 }
 function manageSets(){
   const intro=imported
-    ? '<p><b>'+format(total)+' questions</b> are open in this tab. Reload the library after refreshing the page to resume a saved attempt. Timers keep running.</p>'
-    : '<p>Choose your <b>ap-csp-mcq</b> folder. It should contain <b>bank.js</b>, <b>questions/</b> and, if available, <b>reference/</b>.</p>';
+    ? '<p><b>'+format(total)+' auto-graded questions</b> are open in this tab. Reload the library after refreshing the page to resume a saved attempt. Timers keep running.</p>'
+    : '<p>Choose your <b>ap-csp-mcq</b> folder. It should contain <b>bank.js</b>, <b>questions/</b> and, if available, <b>reference/</b>. Each question needs a complete answer key.</p>';
   const extra=imported
     ? '<hr><p>For another device, save your questions and images as a single private file. This file contains answer keys. Keep it private.</p><div class="row">'+btn('pack','Save .apcsp file','soft')+btn('samples','Use sample sets','link')+'</div>'
     : '<p class="dim">On a phone or tablet, use a private .apcsp file saved after opening the folder on a computer.</p>';

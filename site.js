@@ -25,14 +25,23 @@ function readProgress(){
    const set=get(t.id);
    if(!set || !Array.isArray(t.order) || !t.order.length || !t.order.every(i=>Number.isInteger(i)&&set.qs[i]))throw Error();
   }
-  db=data;
+  // Older versions allowed empty overrides. Keep valid edits and all attempts.
+  const keys={};
+  for(const [name,value] of Object.entries(data.keys)){
+   const [id,i]=name.split('-');
+   if(/^\d+-\d+$/.test(name)&&validKey(get(id)?.qs[i],value))keys[name]=value;
+  }
+  db={...data,keys};
  }catch{warn()}
 }
 readProgress();
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(db))}catch{warn()}}
-const answer=(id,i)=>db.keys[id+'-'+i]??get(id).qs[i].a;
-const scored=t=>t.qs.reduce((n,q,i)=>n+!!answer(t.id,i),0);
-const limits=(id,i)=>answer(id,i).length||get(id).qs[i].k;
+const answer=(id,i)=>db.keys[id+'-'+i]||get(id).qs[i].a;
+const scored=t=>t.qs.reduce((n,q,i)=>n+Number(validKey(q,answer(t.id,i))),0);
+const limits=(id,i)=>get(id).qs[i].k;
+const ready=t=>scored(t)===t.qs.length;
+const keyInfo=t=>t.practiceKey?'<p class="dim">This set uses an AI-prepared practice key. Read any question notes before answering.</p>':'';
+const questionNote=q=>q.note?'<p class="notice question-note"><b>Question note</b><br>'+safe(q.note)+'</p>':'';
 let total=bank.reduce((n,t)=>n+t.qs.length,0);
 const full=()=>bank.reduce((n,t)=>n+scored(t),0);
 let view='home',category='all',term='',current=null,review=false,config=null,backTo='home',previousFocus;
@@ -59,42 +68,39 @@ function home(){
  nav('home');const resume=db.active;
  root.innerHTML=`<section class="hero"><div class="picture"><img src="ap-csp-rover.webp" alt="A programmable rover follows a route across a grid toward an orange flag."></div>
  <div class="wrap"><div class="intro"><span class="eyebrow">AP Computer Science Principles</span><h1>Multiple-choice<br><em>practice</em></h1>
- <p>${resume?'In progress · '+safe(get(resume.id).title)+'<br>'+answered(resume)+' / '+resume.order.length+' answered':'Practice by topic or take a timed test. Review your answers and retry missed questions.'}</p>
+ <p>${resume?'In progress · '+safe(get(resume.id).title)+'<br>'+answered(resume)+' / '+resume.order.length+' answered':'Practice by topic or take a timed test. Get your score when you submit, then review and retry missed questions.'}</p>
  <div class="row">${resume?btn('resume','Resume practice '+ic('go'),'primary'):btn('quick','Start 10 questions '+ic('go'),'primary')}${privateBuild?btn('browse','Browse sets','outline'):btn('load',imported?'Manage library':'Load my questions','outline')}</div></div></div></section>
  <div class="band"><div class="wrap"><span>${ic('book')} <b>${bank.length}</b> sets</span><span>${ic('grid')} <b>${format(total)}</b> questions</span><span>${ic('checks')} <b>${format(full())}</b> auto-graded</span></div></div>
  <section class="wrap library" id="library"><div class="between"><h2>${privateBuild?'Question library':imported?'My question sets':'Sample questions'}</h2><label class="search">${ic('glass')}<input id="search" placeholder="Search by set or topic…" aria-label="Search by set or topic" value="${safe(term)}"></label></div>
  <div id="filters" class="row"></div><div id="cards"></div></section>`;cards()
 }
-const filters={all:'All sets',topic:'By topic',exam:'Practice tests',graded:'Complete keys',custom:'Missing keys'};
+const filters={all:'All sets',topic:'By topic',exam:'Practice tests'};
 function cards(){
  $('#filters').innerHTML=Object.entries(filters).map(([k,l])=>btn('filter',l,category===k?'on':'',k,'aria-pressed="'+(category===k)+'"')).join('');
- if(!bank.some(t=>scored(t)<t.qs.length)){
-  $('#filters [data-v="custom"]').hidden=true;
-  $('#filters [data-v="graded"]').hidden=true;
- }
- const arr=bank.filter(t=>((t.title+' '+t.tag+' '+t.src).toLowerCase().includes(term.toLowerCase().trim()))&&(category==='all'||category===t.kind||category==='graded'&&scored(t)===t.qs.length||category==='custom'&&scored(t)<t.qs.length));
+ const arr=bank.filter(t=>(t.title+' '+t.tag+' '+t.src).toLowerCase().includes(term.toLowerCase().trim())&&(category==='all'||category===t.kind));
  $('#cards').innerHTML=arr.map(t=>{
- const n=scored(t),size=t.qs.length,res=db.active?.id===t.id,h=db.history.find(x=>x.id===t.id);
+ const size=t.qs.length,res=db.active?.id===t.id,h=db.history.find(x=>x.id===t.id);
  return `<article class="set"><div class="between"><strong class="tag">${ic(t.kind==='topic'?'book':'file')}${safe(t.tag)}</strong><span class="tiny">${t.kind==='topic'?'Topic':'Practice test'}</span></div>
- <h3>${safe(t.title)}</h3><div class="meta"><b>${size} questions</b><span class="${n===size?'good':'pending'}">${n===size?'Auto-graded':n?n+' with keys':'Self-check'}</span></div>
+ <h3>${safe(t.title)}</h3><div class="meta"><b>${size} questions</b><span class="good">Auto-graded</span></div>
  <div class="between tail">${btn('setup','Set up '+ic('go'),'link',t.id)}${res?btn('resume','Resume','soft'):h?btn('past','Last attempt','history',db.history.indexOf(h)):btn('source','Details','history',t.id)}</div></article>`
  }).join('')||'<p class="empty">No sets match your search. Try another term or filter.</p>'
 }
-function source(id){const t=get(id);pop(t.title,`<p>${safe(t.src)}</p><p>Answer keys are available for ${scored(t)} of ${t.qs.length} questions. ${scored(t)<t.qs.length?'You can submit and download your answers. Only questions with a key count toward your score.':''}</p>
+function source(id){const t=get(id);pop(t.title,`<p>${safe(t.src)}</p><p>All ${t.qs.length} questions are scored automatically.</p>${keyInfo(t)}
  ${t.id===11&&t.qs.length===847?'<p>One missing key in this set was supplied by the instructor after a review.</p>':''}
- <div class="row">${btn('key','Enter answer key','soft',id)}${btn('setup','Set up','primary',id)}</div>`)}
+ <div class="row">${btn('key','View or edit key','soft',id)}${btn('setup','Set up','primary',id)}</div>`)}
 function setup(id){
- const t=get(id),n=t.qs.length,graded=scored(t);
+ const t=get(id),n=t.qs.length;
+ if(!ready(t))return pop('Answer key required','<p>'+keyError+'</p>');
  const sizes=[10,20,40,70].filter(v=>v<n); const exam=t.kind==='exam';
- pop(t.title,`<p class="introtext">${safe(t.tag)} · ${n} questions · ${graded===n?'Auto-graded':graded+' with keys'}</p>
- ${graded<n?'<p class="notice">Questions without a key are saved for review and excluded from your score.</p>':''}
+ pop(t.title,`<p class="introtext">${safe(t.tag)} · ${n} questions · Auto-graded</p>
+ ${keyInfo(t)}
  <fieldset><legend>Mode</legend><div class="two"><label class="choice"><input type="radio" name="mode" value="practice" ${!exam?'checked':''}> Practice</label><label class="choice"><input type="radio" name="mode" value="exam" ${exam?'checked':''}> Timed test</label></div></fieldset>
  <div class="two"><label>Questions<select id="count">${[...sizes,n].map(v=>'<option value="'+v+'" '+(v===(exam?n:Math.min(n,20))?'selected':'')+'>'+(v===n?'All · ':'')+v+'</option>').join('')}</select></label>
  <label>Order<select id="order"><option value="seq">Original order</option><option value="rand">Random order</option></select></label></div>
  <div class="two"><label>Starting position<input id="start" type="number" required min="1" max="${n}" value="1"></label><label id="timecontrol">Time (minutes)<input type="number" required min="1" max="1800" id="mins" value="120"></label></div>
  <p id="plan"></p>
  ${db.active?'<label class="notice row"><input id="replace" type="checkbox"> Discard my current attempt and start a new one</label>':''}
- <div class="row end">${btn('key','Answer key','link',id)}${btn('start','Start '+ic('go'),'primary',id)}</div>`);
+ <div class="row end">${btn('start','Start '+ic('go'),'primary',id)}</div>`);
  config=t;plan(true)
 }
 function plan(reset=false){
@@ -114,6 +120,7 @@ function start(id){
  begin(t.id,ids.slice(first,first+(+$('#count').value)),exam?+$('#mins').value:0)
 }
 function begin(id,order,minutes){
+ if(!order.length || !ready(get(id)))return toast(keyError);
  current=db.active={id,order,pos:0,ans:{},flags:{},notes:{},shown:{},began:Date.now(),end:minutes?Date.now()+minutes*60000:0};save();review=false;quiz()
 }
 function answered(t){return t.order.filter(i=>t.ans[i]?.length===limits(t.id,i)).length}
@@ -122,7 +129,7 @@ function time(){const s=Math.ceil(Math.max(0,current.end?current.end-Date.now():
 function pic(v,n){return `<button class="paper" data-act="zoom" data-v="${safe(v)}" aria-label="Enlarge question ${n}"><img alt="Original question ${n}. Select to enlarge." src="${safe(assetURL('questions/'+v))}"></button>`}
 function zoomQuestion(){
  const t=current,q=get(t.id).qs[qid()];
- showReader('Original question '+q.n+' · Page '+q.p,[...(q.ctx||[]),...q.imgs].map(x=>'<img src="'+safe(assetURL('questions/'+x))+'" alt="Question '+q.n+'">').join(''))
+ showReader('Original question '+q.n+' · Page '+q.p,questionNote(q)+[...(q.ctx||[]),...q.imgs].map(x=>'<img src="'+safe(assetURL('questions/'+x))+'" alt="Question '+q.n+'">').join(''))
 }
 function reference(){
  if(!privateBuild && !imported?.hasReference)return quickReference();
@@ -149,8 +156,12 @@ function showReader(title,pages,select=''){
  level=Math.max(0,sizes.findIndex(p=>box.clientWidth*p>=Math.min(82000,box.clientWidth*250)))-1;scale(1)
 }
 function qid(){return current.order[current.pos]}
-function assess(t,i){const key=answer(t.id,i);return !key?'unknown':!t.ans[i]?'blank':t.ans[i]===key?'right':'wrong'}
-function grading(t){const stats={unknown:0,blank:0,right:0,wrong:0};t.order.forEach(i=>stats[assess(t,i)]++);stats.max=t.order.length-stats.unknown;return stats}
+function assess(t,i){return !t.ans[i]?'blank':t.ans[i]===answer(t.id,i)?'right':'wrong'}
+function grading(t){
+ const stats={max:t.order.length,blank:0,right:0,wrong:0};
+ for(const i of t.order)stats[assess(t,i)]++;
+ return stats
+}
 function grid(){
  const t=current;
  return t.order.map((i,p)=>{const a=t.ans[i],active=t.pos===p,flag=t.flags[i],state=review?assess(t,i):a?.length===limits(t.id,i)?'answered':a?'partial':'';
@@ -163,22 +174,22 @@ function quiz(){
  root.innerHTML=`<section class="wrap session"><div class="between sesstop"><div><p class="kicker">${safe(d.tag)} · ${review?'Review':t.end?'Timed test':'Practice'}</p><h2>${safe(d.title)}</h2></div>
  ${review?btn('results','Results','soft'):'<span class="clock">'+ic('clock')+'<time id="timer">'+time()+'</time></span>'}</div>
  <div class="layout"><article class="paperbox"><div class="between qtop"><b>Question ${t.pos+1} / ${n}</b><span class="origin">Original #${q.n}${q.p?' · p. '+q.p:''}</span><div class="row">${btn('map',ic('grid'),'icon map','','aria-label="Question navigator"')}${btn('flag',ic('flag')+'<span>Mark for review</span>','flag '+cls('on',t.flags[i]),'','aria-pressed="'+!!t.flags[i]+'" aria-label="Mark for review"')}</div></div>
- <div class="question ${img?'haspaper':''}">${q.ctx?.length?'<details open><summary>Shared information</summary>'+q.ctx.map(s=>pic(s,q.n)).join('')+'</details>':''}
+ <div class="question ${img?'haspaper':''}">${questionNote(q)}${q.ctx?.length?'<details open><summary>Shared information</summary>'+q.ctx.map(s=>pic(s,q.n)).join('')+'</details>':''}
  ${img?'<div class="sourceimg" lang="en">'+img+'</div>':'<h3 lang="en">'+safe(q.t)+'</h3>'}
  <div class="between hint"><b>${multi?'Select two answers':'Select one answer'}</b>${img?btn('full',ic('zoom')+'Enlarge','link'):''}</div>
- ${t.id===36&&multi?'<p class="origin orderhint">If choices are unlabeled, read A, B, C and D from left to right, then top to bottom.</p>':''}
+ ${img&&multi&&!q.note?'<p class="origin orderhint">If choices are unlabeled, read A, B, C and D from left to right, then top to bottom.</p>':''}
  <div id="options" lang="en" class="${img?'letters':'words'}"></div>
  <div id="feedback" role="status"></div>
- <div class="between tools">${!review?btn('clear','Clear selection','link'):btn('key','Edit key','link',d.id)}${!review&&!t.end&&answer(t.id,i)?btn('check',ic('check')+'Check answer','soft'):!answer(t.id,i)?'<span>No answer key</span>':''}</div>
+ <div class="between tools">${!review?btn('clear','Clear selection','link'):btn('key','Edit key','link',d.id)}${!review&&!t.end?btn('check',ic('check')+'Check answer','soft'):''}</div>
  <details class="notes" ${t.notes[i]?'open':''}><summary>${ic('note')} Your notes</summary><textarea id="memo" rows="3" maxlength="2000" placeholder="Write down your reasoning or a question to ask…" ${review?'readonly':''}>${safe(t.notes[i])}</textarea></details>
  </div><div class="between moves">${btn('prev',ic('back')+'Previous','outline','',t.pos===0?'disabled':'')}${t.pos+1<n?btn('next','Next '+ic('go'),'primary'):btn(review?'results':'submit',review?'Results':'Submit','primary')}</div></article>
- <aside id="sidebar"><div class="between"><b>Questions</b><span id="answered"></span></div><progress id="meter" max="${n}"></progress><div class="nums" id="grid"></div><div class="legend">${review?'Correct · Incorrect · Blank · Ungraded':'<span>Answered</span><span>Flagged</span>'}</div>
+ <aside id="sidebar"><div class="between"><b>Questions</b><span id="answered"></span></div><progress id="meter" max="${n}"></progress><div class="nums" id="grid"></div><div class="legend">${review?'Correct · Incorrect · Blank':'<span>Answered</span><span>Flagged</span>'}</div>
  ${btn(review?'results':'submit',review?'View results':'Submit','primary wide')}</aside>
  </div><div class="bottoms">${btn('map',ic('grid')+'<span id="bottomcount"></span>','link')}${btn(review?'results':'submit',review?'Results':'Submit','primary')}</div></section>`;
  refresh();const target=$('.num.here');if(target)$('#grid').scrollTop=Math.max(0,target.offsetTop-84);
 }
 function refresh(){
- const t=current,i=qid(),d=get(t.id),q=d.qs[i],a=t.ans[i]||'',key=answer(t.id,i),shown=(review||(!t.end&&t.shown[i]))&&key;
+ const t=current,i=qid(),d=get(t.id),q=d.qs[i],a=t.ans[i]||'',key=answer(t.id,i),shown=(review||(!t.end&&t.shown[i]));
  $('#options').innerHTML=abc.map((k,idx)=>`<button class="option ${cls('selected',a.includes(k))} ${shown?(key.includes(k)?'correct':a.includes(k)?'incorrect':''):''}" data-act="answer" data-v="${k}" aria-pressed="${a.includes(k)}" ${review?'disabled':''}><b>${k}</b>${q.c?'<span>'+safe(q.c[idx])+'</span>':''}${shown&&key.includes(k)?ic('check'):shown&&a.includes(k)?ic('x'):''}</button>`).join('');
  $('#feedback').innerHTML=shown?'<p class="feedback '+(a===key?'right':'wrong')+'">'+(a===key?'Correct':!a?'Unanswered':'Incorrect')+(key.length===2?' · Correct choices are ':' · Correct choice is ')+key.split('').join(' and ')+(db.keys[d.id+'-'+i]?' · Custom key':'')+'</p>'+(q.why && db.keys[d.id+'-'+i]===undefined?'<p class="explanation">'+safe(q.why)+'</p>':''):'';
  $('#answered').textContent=answered(t)+' / '+t.order.length;$('#bottomcount').textContent=$('#answered').textContent;$('#meter').value=answered(t);const y=$('#grid').scrollTop;$('#grid').innerHTML=grid();$('#grid').scrollTop=y;
@@ -195,22 +206,23 @@ function choose(k){
 function move(pos){if(pos<0||pos>=current.order.length)return;current.pos=pos;if(!review)save();quiz()}
 function submit(){
  const t=current,n=t.order.length,done=answered(t),flags=Object.values(t.flags).filter(Boolean).length;
- pop('Submit your answers?',`<p>You answered <b>${done} of ${n}</b> questions. Incomplete or blank (${n-done}) · Marked for review (${flags})</p><p>Questions with an answer key count toward your score (${grading(t).max} of ${n}). All answers are saved for review.</p><div class="row end">${btn('close','Go back','outline')}${btn('finish','Confirm submission','primary')}</div>`)
+ pop('Submit your answers?',`<p>You answered <b>${done} of ${n}</b> questions. Incomplete or blank (${n-done}) · Marked for review (${flags})</p><p>All ${n} questions count toward your score. Blank or incomplete answers earn zero points. You can review the correct choices after submitting.</p><div class="row end">${btn('close','Go back','outline')}${btn('finish','Confirm submission','primary')}</div>`)
 }
 function finish(t,auto=false){
  if(!t||t!==db.active)return;
  t.finished=auto?t.end:Date.now();t.auto=auto;t.pos=0;db.history.unshift(t);db.history=db.history.slice(0,50);db.active=null;save();
  if(view==='quiz'&&current===t){current=t;results()}else{toast('Time’s up. Your attempt was saved in History.');if(view==='home')home();else if(view==='history')historyPage()}
 }
-function score(s){return s.max?s.right+' / '+s.max:'Ungraded'}
+function score(s){return s.right+' / '+s.max}
+function percent(s){return (100*s.right/s.max).toLocaleString('en-US',{maximumFractionDigits:1})+'%'}
 function results(){
  review=true;nav('results');const t=current,s=grading(t),d=get(t.id);
  root.innerHTML=`<section class="wrap results"><p class="kicker">${t.auto?'Time’s up':'Submitted'} · ${stamp(t.finished)}</p><h1>${safe(d.title)}</h1>
- <div class="summary"><div><span>Correct / graded</span><strong>${score(s)}</strong></div><div><span>Incorrect or incomplete</span><strong>${s.wrong}</strong></div><div><span>Unanswered with key</span><strong>${s.blank}</strong></div><div><span>No answer key</span><strong>${s.unknown}</strong></div></div>
+ <div class="summary"><div><span>Correct / total</span><strong>${score(s)}</strong></div><div><span>Score</span><strong>${percent(s)}</strong></div><div><span>Incorrect or incomplete</span><strong>${s.wrong}</strong></div><div><span>Unanswered</span><strong>${s.blank}</strong></div></div>
  <div class="row actions">${btn('inspect','Review answers','primary',0)}${s.wrong+s.blank?btn('retry','Retry missed questions','outline'):''}${btn('download',ic('down')+'Download CSV','link')}${btn('home','Back to library','link')}</div>
  <div class="between"><h2>Answer breakdown</h2>${btn('key','Answer key','soft',d.id)}</div>
- <p class="dim">Only questions with a key count toward your score. On two-answer questions, both choices must be correct.</p>
- <div class="table"><table><thead><tr><th>Question</th><th>Original no.</th><th>Your answer</th><th>Key</th><th>Result</th></tr></thead><tbody>${t.order.map((i,p)=>`<tr><td>${btn('inspect','#'+(p+1)+(t.flags[i]?' ⚑':''),'link',p)}</td><td>${d.qs[i].n}</td><td>${safe(t.ans[i]||'—')}</td><td>${safe(answer(d.id,i)||'—')}</td><td class="${assess(t,i)}">${({right:'Correct',wrong:'Incorrect',blank:'Unanswered',unknown:'Ungraded'})[assess(t,i)]}</td></tr>`).join('')}</tbody></table></div></section>`
+ <p class="dim">Each correct answer earns one point. On two-answer questions, both choices must be correct.</p>${keyInfo(d)}
+ <div class="table"><table><thead><tr><th>Question</th><th>Original no.</th><th>Your answer</th><th>Correct answer</th><th>Result</th></tr></thead><tbody>${t.order.map((i,p)=>`<tr><td>${btn('inspect','#'+(p+1)+(t.flags[i]?' ⚑':''),'link',p)}</td><td>${d.qs[i].n}</td><td>${safe(t.ans[i]||'—')}</td><td>${safe(answer(d.id,i))}</td><td class="${assess(t,i)}">${({right:'Correct',wrong:'Incorrect',blank:'Unanswered'})[assess(t,i)]}</td></tr>`).join('')}</tbody></table></div></section>`
 }
 function historyPage(){
  nav('history');root.innerHTML=`<section class="wrap results"><h1>Practice history</h1><p class="dim">This browser keeps your 50 most recent attempts.</p>${db.active?btn('resume','Resume · '+safe(get(db.active.id).title),'primary'):''}
@@ -218,18 +230,19 @@ function historyPage(){
 }
 function keyEditor(id){
  if(db.active?.id==id)return pop('This set is in progress','<p>Submit your current attempt before viewing or editing this answer key.</p>'+btn('resume','Resume','primary'));
- const d=get(id);pop('Answer key · '+d.title,`<p>Enter one <b>original question number</b> and answer per line, such as <b>1 A</b> or <b>131 BD</b>. Use <b>?</b> to leave an answer ungraded or <b>-</b> to restore the original key. Omitted lines stay unchanged.</p>
+ const d=get(id);pop('Answer key · '+d.title,`<p>Enter one <b>original question number</b> and answer per line, such as <b>1 A</b> or <b>131 BD</b>. Use <b>-</b> to restore the original key. Omitted lines stay unchanged.</p>
  <p>Changes apply only in this browser and update the scores of saved attempts.</p>
- <textarea id="keyText" rows="9" aria-label="Answer key" spellcheck="false">${safe(d.qs.map((q,i)=>q.n+' '+(answer(id,i)||'?')).join('\n'))}</textarea><div class="row end">${btn('close','Close','outline')}${btn('keysSave','Save key','primary',id)}</div>`)
+ <textarea id="keyText" rows="9" aria-label="Answer key" spellcheck="false">${safe(d.qs.map((q,i)=>q.n+' '+answer(id,i)).join('\n'))}</textarea><div class="row end">${btn('close','Close','outline')}${btn('keysSave','Save key','primary',id)}</div>`)
 }
 function storeKeys(id){
  const d=get(id),diff={},seen=new Set();
  for(let row of $('#keyText').value.toUpperCase().split(/\r?\n/)){
   if(!row.trim())continue;
-  const m=row.trim().match(/^(\d+)[\s.:=]+([A-D](?:[ +,]*[A-D])?|[?-])$/),i=d.qs.findIndex(q=>q.n===Number(m?.[1]));
+  const m=row.trim().match(/^(\d+)[\s.:=]+([A-D](?:[ +,]*[A-D])?|-)$/),i=d.qs.findIndex(q=>q.n===Number(m?.[1]));
   if(!m||i<0||seen.has(i))return toast('Invalid line or repeated question number · '+row.slice(0,22));
   let key=m[2]==='-'?d.qs[i].a:[...m[2].replace(/[^A-D]/g,'')].sort().join('');
-  if(new Set(key).size!==key.length)return toast('Duplicate answer for question '+m[1]);seen.add(i);diff[id+'-'+i]=key
+  if(!validKey(d.qs[i],key))return toast('Question '+m[1]+' requires '+(d.qs[i].k===2?'two different choices.':'one choice.'));
+  seen.add(i);diff[id+'-'+i]=key
  }
  for(let [k,key] of Object.entries(diff))if(key===d.qs[+k.split('-')[1]].a)delete db.keys[k];else db.keys[k]=key;
  save();close();toast('Answer key updated');if(view==='home'){category='all';home()}else if(view==='history')historyPage();else if(view==='review')quiz();else results();
@@ -250,7 +263,8 @@ function help(){
  <p>Use A, B, C or D to choose an answer. Use the arrow keys to move between questions. The orange marker flags a question for review. In a timed test, the timer keeps running when you leave or open the reference sheet.</p>
  <p>${privateBuild||imported?.hasReference?'Open Reference sheet to read the six pages of your AP CSP Exam Reference Sheet (© 2025 College Board). Select an image to enlarge it and use + or − to adjust the zoom.':'Open Reference sheet for an AlgoCore guide to AP pseudocode.'}</p>
  <h3>Scoring and review</h3>
- <p>${format(full())} of ${format(total)} questions have an answer key. Questions without a key do not count toward your score. Select Details or open a score report to edit a key. Practice results are not AP scores.</p>
+ <p>All ${format(total)} questions are scored automatically. Practice mode lets you check each answer immediately. Timed tests show correct answers after submission. Both choices must match on a two-answer question. A blank or incomplete answer earns zero points.</p>
+ <p>You can review the key in Details or in your results. Percentages show your performance on this practice set and do not predict an AP score.</p>
  <h3>Saved work</h3>
  <p>Progress, notes and custom keys are stored in this browser on this device. Use History to download a submitted attempt.${privateBuild?'': ' Sample and private progress are separate. After a refresh, reopen the same private library to continue.'}</p>
  <div class="row">${btn('exportKeys',ic('down')+'Export custom keys','soft')}<label class="btn outline">Import answer keys<input type="file" id="importKeys" accept=".json" hidden></label></div>
@@ -262,8 +276,10 @@ async function importKeys(file){
   if(file.size>500000)throw Error();
   const obj=JSON.parse(await file.text());if(obj.format!=='AC-CSP-1'||!obj.keys||Array.isArray(obj.keys)||typeof obj.keys!=='object')throw Error();
   const changes={};for(const [key,v] of Object.entries(obj.keys)){
-   if(!/^\d+-\d+$/.test(key)||typeof v!=='string'||!/^([A-D]{1,2})?$/.test(v)||new Set(v).size!==v.length)throw Error();
-   const [t,i]=key.split('-');if(!get(t)?.qs[i])throw Error();changes[key]=[...v].sort().join('')
+   if(!/^\d+-\d+$/.test(key)||typeof v!=='string')throw Error();
+   const [t,i]=key.split('-'),value=[...v].sort().join('');
+   if(!validKey(get(t)?.qs[i],value))throw Error();
+   changes[key]=value
   }
   if(confirm('Replace all custom keys for this library in this browser with the imported keys?')){db.keys=changes;save();home();toast('Answer keys imported')}
  }catch{toast('Invalid answer key file. Your current keys have not changed.')}
@@ -292,7 +308,7 @@ document.addEventListener('click',e=>{
  case 'filter':category=v;cards();break;case 'source':source(+v);break;case 'setup':setup(+v);break;
  case 'key':keyEditor(+v);break;case 'keysSave':storeKeys(+v);break;
  case 'quick':{
-  const pool=bank.map(t=>({id:t.id,ids:t.qs.map((q,i)=>i).filter(i=>answer(t.id,i))})).filter(b=>b.ids.length>=10);
+  const pool=bank.filter(t=>t.qs.length>=10&&ready(t)).map(t=>({id:t.id,ids:t.qs.map((q,i)=>i)}));
   if(!pool.length)return toast('Choose a set from the library.');
   const b=shuffle(pool)[0];begin(b.id,shuffle(b.ids).slice(0,10),0);break;
  }
@@ -317,4 +333,8 @@ document.addEventListener('keydown',e=>{
  if(abc.includes(e.key.toUpperCase())&&!e.repeat)choose(e.key.toUpperCase());
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(current.pos+(e.key==='ArrowLeft'?-1:1))}
 });
-home();tick();setInterval(tick,1000);window.addEventListener('pageshow',tick);document.addEventListener('visibilitychange',tick)
+if(bank.every(t=>t.qs.every(q=>validKey(q,q.a)))){
+ home();tick();setInterval(tick,1000);window.addEventListener('pageshow',tick);document.addEventListener('visibilitychange',tick)
+}else{
+ root.innerHTML='<section class="wrap results"><h1>Answer key required</h1><p>'+keyError+'</p></section>'
+}
