@@ -1,4 +1,4 @@
-# Deploy only the public practice site. Never commit personal question folders or exported answers.
+# Public web files and the reviewed course release only. Leave local exports out of Git.
 /*
 !/.gitignore
 !/.nojekyll
@@ -12,3 +12,12 @@
 !/ap-csp-rover.webp
 !/Montserrat-Variable.ttf
 !/OFL.txt
+!/published/
+/published/*
+!/published/bank.js
+!/published/questions/
+/published/questions/*
+!/published/questions/[0-9]*-[0-9]*.png
+!/published/reference/
+/published/reference/*
+!/published/reference/[1-6].png

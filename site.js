@@ -8,7 +8,7 @@ const btn=(act,txt,kind='',val='',ext='')=>`<button class="btn ${kind}" data-act
 const format=n=>n.toLocaleString('en-US');
 function keyForLibrary(){
  if(privateBuild)return 'algocore.apcsp.mcq.local.1';
- if(!imported)return 'algocore.apcsp.samples.1';
+ if(!imported)return useSamples?'algocore.apcsp.samples.1':'algocore.apcsp.course.1';
  return 'algocore.apcsp.folder.1.'+bank.map(t=>t.id+'x'+t.qs.length).join('.');
 }
 let storageKey=keyForLibrary();
@@ -69,9 +69,9 @@ function home(){
  root.innerHTML=`<section class="hero"><div class="picture"><img src="ap-csp-rover.webp" alt="A programmable rover follows a route across a grid toward an orange flag."></div>
  <div class="wrap"><div class="intro"><span class="eyebrow">AP Computer Science Principles</span><h1>Multiple-choice<br><em>practice</em></h1>
  <p>${resume?'In progress · '+safe(get(resume.id).title)+'<br>'+answered(resume)+' / '+resume.order.length+' answered':'Practice by topic or take a timed test. Get your score when you submit, then review and retry missed questions.'}</p>
- <div class="row">${resume?btn('resume','Resume practice '+ic('go'),'primary'):btn('quick','Start 10 questions '+ic('go'),'primary')}${privateBuild?btn('browse','Browse sets','outline'):btn('load',imported?'Manage library':'Load my questions','outline')}</div></div></div></section>
+ <div class="row">${resume?btn('resume','Resume practice '+ic('go'),'primary'):btn('quick','Start 10 questions '+ic('go'),'primary')}${imported?btn('load','Manage library','outline'):btn('browse','Browse sets','outline')}</div></div></div></section>
  <div class="band"><div class="wrap"><span>${ic('book')} <b>${bank.length}</b> sets</span><span>${ic('grid')} <b>${format(total)}</b> questions</span><span>${ic('checks')} <b>${format(full())}</b> auto-graded</span></div></div>
- <section class="wrap library" id="library"><div class="between"><h2>${privateBuild?'Question library':imported?'My question sets':'Sample questions'}</h2><label class="search">${ic('glass')}<input id="search" placeholder="Search by set or topic…" aria-label="Search by set or topic" value="${safe(term)}"></label></div>
+ <section class="wrap library" id="library"><div class="between"><h2>${imported?'My question sets':useSamples?'Sample questions':'Question library'}</h2><label class="search">${ic('glass')}<input id="search" placeholder="Search by set or topic…" aria-label="Search by set or topic" value="${safe(term)}"></label></div>
  <div id="filters" class="row"></div><div id="cards"></div></section>`;cards()
 }
 const filters={all:'All sets',topic:'By topic',exam:'Practice tests'};
@@ -146,7 +146,7 @@ function zoomQuestion(){
  showReader('Original question '+q.n+' · Page '+q.p,questionNote(q)+[...(q.ctx||[]),...q.imgs].map(x=>'<img src="'+safe(assetURL('questions/'+x))+'" alt="Question '+q.n+'">').join(''))
 }
 function reference(){
- if(!privateBuild && !imported?.hasReference)return quickReference();
+ if(!hasReference())return quickReference();
  const chapters=['Assignment, input, output and arithmetic','Logic and selection','Loops and lists','List operations','Procedures and robots','Robot movement'];
  const select='<select id="refPage" aria-label="Reference page">'+chapters.map((name,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+name+'</option>').join('')+'</select>';
  showReader('AP CSP · Exam Reference Sheet','<img id="refImg" src="'+safe(assetURL('reference/1.png'))+'" alt="'+chapters[0]+'">',select);
@@ -272,15 +272,15 @@ function exportWork(){
 function help(){
  pop('Help and data',`<h3>Getting started</h3>
  <p>Choose a set, the number of questions and a starting position. The original numbers let you find the questions in your materials. Older practice sets may differ from the current exam.</p>
- ${privateBuild?'':btn('load',imported?'Manage local library':'Load my questions','soft')}
+ ${privateBuild?'':'<p>'+(useSamples?'<a href="index.html">Open the full question library</a>':'<a href="?library=samples">Open the 50 extra practice questions</a>')+'</p>'+btn('load',imported?'Manage local library':'Load my questions','soft')}
  <h3>During practice</h3>
  <p>Use A, B, C or D to choose an answer. Use the arrow keys to move between questions. The orange marker flags a question for review. In a timed test, the timer keeps running when you leave or open the reference sheet.</p>
- <p>${privateBuild||imported?.hasReference?'Open Reference sheet to read the six pages of your AP CSP Exam Reference Sheet (© 2025 College Board). Select an image to enlarge it and use + or − to adjust the zoom.':'Open Reference sheet for an AlgoCore guide to AP pseudocode.'}</p>
+ <p>${hasReference()?'Open Reference sheet to read the six pages of your AP CSP Exam Reference Sheet (© 2025 College Board). Select an image to enlarge it and use + or − to adjust the zoom.':'Open Reference sheet for an AlgoCore guide to AP pseudocode.'}</p>
  <h3>Scoring and review</h3>
  <p>All ${format(total)} questions are scored automatically. Practice mode lets you check each answer immediately. Timed tests show correct answers after submission. Both choices must match on a two-answer question. A blank or incomplete answer earns zero points.</p>
  <p>You can review the key in Details or in your results. Percentages show your performance on this practice set and do not predict an AP score.</p>
  <h3>Saved work</h3>
- <p>Progress, notes and custom keys are stored in this browser on this device. Use History to download a submitted attempt.${privateBuild?'': ' Sample and private progress are separate. After a refresh, reopen the same private library to continue.'}</p>
+ <p>Progress, notes and custom keys are stored in this browser on this device. Use History to download a submitted attempt.${imported?' Reopen the same imported library after a refresh to continue.':''}</p>
  <div class="row">${btn('exportKeys',ic('down')+'Export custom keys','soft')}<label class="btn outline">Import answer keys<input type="file" id="importKeys" accept=".json" hidden></label></div>
  <details><summary>Question sources</summary><ol>${bank.map(t=>'<li>'+safe(t.title)+' · '+safe(t.src)+'</li>').join('')}</ol></details>`)
 }
@@ -348,19 +348,20 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(current.pos+(e.key==='ArrowLeft'?-1:1))}
 });
 function openInitialLibrary(){
- const params=new URLSearchParams(location.search);
- const openLocal=!privateBuild&&params.get('library')==='local';
- if(!privateBuild&&!openLocal&&params.get('topic')==='bi1')term='Big Idea 1';
+ if(useSamples&&linkParams.get('topic')==='bi1')term='Big Idea 1';
  home();tick();
  if(privateBuild)return;
- if(openLocal)return manageSets();
+ // Previously shared ?library=local links now open the hosted course too.
+ if(linkParams.get('library')==='import')return manageSets();
  if(term)$('#library').scrollIntoView();
  // Classroom links open setup only. Starting or replacing an attempt requires a click.
- const slug=params.get('set');
- const set=slug&&initialBank.find(t=>t.slug===slug);
- if(set&&db.active?.id!==set.id)setup(set.id,true);
+ const slug=linkParams.get('set');
+ const set=slug&&initialBank.find(t=>t.slug===slug||String(t.id)===slug);
+ if(set&&db.active?.id!==set.id)setup(set.id,useSamples);
 }
-if(bank.every(t=>t.qs.every(q=>validKey(q,q.a)))){
+if(!bank.length){
+ root.innerHTML='<section class="wrap results"><h1>Question library unavailable</h1><p>Reload this page to try again.</p></section>'
+}else if(bank.every(t=>t.qs.every(q=>validKey(q,q.a)))){
  openInitialLibrary();setInterval(tick,1000);window.addEventListener('pageshow',tick);document.addEventListener('visibilitychange',tick)
 }else{
  root.innerHTML='<section class="wrap results"><h1>Answer key required</h1><p>'+keyError+'</p></section>'

@@ -1,9 +1,15 @@
 'use strict';
-// The full library never enters this repository. A selected folder is read
-// as JSON and image files in this tab. Imported script text is never run.
+// The deployed bank and the short classroom sets have separate histories.
+// Any additional user-selected files are parsed as data in this tab.
 const privateBuild = document.documentElement.hasAttribute('data-local-library');
-const initialBank = window.QUIZZES;
+const linkParams = new URLSearchParams(location.search);
+const useSamples = !privateBuild && (
+  linkParams.get('library')==='samples' || linkParams.get('topic')==='bi1' ||
+  window.QUIZZES?.some(t=>t.slug && t.slug===linkParams.get('set'))
+);
+const initialBank = (privateBuild || useSamples ? window.QUIZZES : window.PRACTICE_SETS) || [];
 let imported = null;
+const hasReference = () => imported ? imported.hasReference : !useSamples;
 const urls = new Map();
 
 function releaseImages() {
@@ -11,7 +17,7 @@ function releaseImages() {
   urls.clear();
 }
 function assetURL(name) {
-  if (!imported) return name;
+  if (!imported) return privateBuild ? name : 'published/'+name;
   const file = imported.images.get(name);
   if (!file) return '';
   if (!urls.has(name)) urls.set(name, URL.createObjectURL(file.slice(0, file.size, 'image/png')));
@@ -112,7 +118,7 @@ function manageSets(){
     ? '<p><b>'+format(total)+' auto-graded questions</b> are open in this tab. Reload the library after refreshing the page to resume a saved attempt. Timers keep running.</p>'
     : '<p>Choose your <b>ap-csp-mcq</b> folder. It should contain <b>bank.js</b>, <b>questions/</b> and, if available, <b>reference/</b>. Each question needs a complete answer key.</p>';
   const extra=imported
-    ? '<hr><p>For another device, save your questions and images as a single private file. This file contains answer keys. Keep it private.</p><div class="row">'+btn('pack','Save .apcsp file','soft')+btn('samples','Use sample sets','link')+'</div>'
+    ? '<hr><p>For another device, save your questions and images as a single private file. This file contains answer keys. Keep it private.</p><div class="row">'+btn('pack','Save .apcsp file','soft')+btn('samples',useSamples?'Use sample sets':'Return to question library','link')+'</div>'
     : '<p class="dim">On a phone or tablet, use a private .apcsp file saved after opening the folder on a computer.</p>';
   pop(imported?'Your local library':'Load your questions',intro+
       '<div class="row">'+btn('pickFolder','Choose folder','primary')+btn('pickFile','Open .apcsp file','outline')+'</div>'+
@@ -128,7 +134,7 @@ function selectLibrary(data) {
   current=null; config=null; review=false; category='all'; term='';
   readProgress();
   home();tick();
-  toast(imported?'Loaded '+format(total)+' questions on this device.':'Sample sets restored.');
+  toast(imported?'Loaded '+format(total)+' questions on this device.':'Question library restored.');
 }
 async function loadData(input){
   const files=Array.from(input.files);
