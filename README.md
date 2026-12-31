@@ -17,7 +17,7 @@ Choose **Start 10 questions** for a quick session. Select **Set up** on a card t
 
 ## Private questions
 
-1. Choose **Load my questions** and then **Choose folder**.
+1. [Open the local library on GitHub Pages](https://algocoreedu-coder.github.io/algocore-ap-csp-mcq/index.html?library=local) and choose **Choose folder**. The main practice page also offers **Load my questions**.
 2. Select the local `ap-csp-mcq` folder with `bank.js`, `questions/` and the optional six pages in `reference/`. The browser may describe folder access as an upload.
 3. Reopen the same folder after a refresh. Your answers, local key changes and notes are kept in the browser separately from the sample history.
 

@@ -349,9 +349,11 @@ document.addEventListener('keydown',e=>{
 });
 function openInitialLibrary(){
  const params=new URLSearchParams(location.search);
- if(!privateBuild&&params.get('topic')==='bi1')term='Big Idea 1';
+ const openLocal=!privateBuild&&params.get('library')==='local';
+ if(!privateBuild&&!openLocal&&params.get('topic')==='bi1')term='Big Idea 1';
  home();tick();
  if(privateBuild)return;
+ if(openLocal)return manageSets();
  if(term)$('#library').scrollIntoView();
  // Classroom links open setup only. Starting or replacing an attempt requires a click.
  const slug=params.get('set');
