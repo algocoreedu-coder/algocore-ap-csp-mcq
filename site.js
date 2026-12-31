@@ -75,9 +75,23 @@ function home(){
  <div id="filters" class="row"></div><div id="cards"></div></section>`;cards()
 }
 const filters={all:'All sets',topic:'By topic',exam:'Practice tests'};
+function searchText(text){
+ return text.toLowerCase()
+  .replace(/\b(?:bi|big\s*idea)\s*([1-5])\b/g,'big idea $1')
+  .replace(/\b(big idea [1-5])[\s-]+([ab])\b/g,'$1 part $2');
+}
+function matchingSets(){
+ // Keep the number with "big idea" so a topic number elsewhere cannot match it.
+ const words=searchText(term).match(/big idea [1-5]\b|part [ab]\b|\S+/g)||[];
+ return bank.filter(t=>{
+  if(category!=='all'&&category!==t.kind)return false;
+  const text=searchText([t.tag,t.title,t.src,t.kind].join(' '));
+  return words.every(word=>text.includes(word));
+ });
+}
 function cards(){
  $('#filters').innerHTML=Object.entries(filters).map(([k,l])=>btn('filter',l,category===k?'on':'',k,'aria-pressed="'+(category===k)+'"')).join('');
- const arr=bank.filter(t=>(t.title+' '+t.tag+' '+t.src).toLowerCase().includes(term.toLowerCase().trim())&&(category==='all'||category===t.kind));
+ const arr=matchingSets();
  $('#cards').innerHTML=arr.map(t=>{
  const size=t.qs.length,res=db.active?.id===t.id,h=db.history.find(x=>x.id===t.id);
  return `<article class="set"><div class="between"><strong class="tag">${ic(t.kind==='topic'?'book':'file')}${safe(t.tag)}</strong><span class="tiny">${t.kind==='topic'?'Topic':'Practice test'}</span></div>
@@ -88,10 +102,10 @@ function cards(){
 function source(id){const t=get(id);pop(t.title,`<p>${safe(t.src)}</p><p>All ${t.qs.length} questions are scored automatically.</p>${keyInfo(t)}
  ${t.id===11&&t.qs.length===847?'<p>One missing key in this set was supplied by the instructor after a review.</p>':''}
  <div class="row">${btn('key','View or edit key','soft',id)}${btn('setup','Set up','primary',id)}</div>`)}
-function setup(id){
+function setup(id,timed=false){
  const t=get(id),n=t.qs.length;
  if(!ready(t))return pop('Answer key required','<p>'+keyError+'</p>');
- const sizes=[10,20,40,70].filter(v=>v<n); const exam=t.kind==='exam';
+ const sizes=[10,20,40,70].filter(v=>v<n); const exam=timed||t.kind==='exam';
  pop(t.title,`<p class="introtext">${safe(t.tag)} · ${n} questions · Auto-graded</p>
  ${keyInfo(t)}
  <fieldset><legend>Mode</legend><div class="two"><label class="choice"><input type="radio" name="mode" value="practice" ${!exam?'checked':''}> Practice</label><label class="choice"><input type="radio" name="mode" value="exam" ${exam?'checked':''}> Timed test</label></div></fieldset>
@@ -308,8 +322,8 @@ document.addEventListener('click',e=>{
  case 'filter':category=v;cards();break;case 'source':source(+v);break;case 'setup':setup(+v);break;
  case 'key':keyEditor(+v);break;case 'keysSave':storeKeys(+v);break;
  case 'quick':{
-  const pool=bank.filter(t=>t.qs.length>=10&&ready(t)).map(t=>({id:t.id,ids:t.qs.map((q,i)=>i)}));
-  if(!pool.length)return toast('Choose a set from the library.');
+  const pool=matchingSets().filter(t=>t.qs.length>=10&&ready(t)).map(t=>({id:t.id,ids:t.qs.map((q,i)=>i)}));
+  if(!pool.length)return toast('No matching set has 10 questions. Change the search or filter.');
   const b=shuffle(pool)[0];begin(b.id,shuffle(b.ids).slice(0,10),0);break;
  }
  case 'resume':current=db.active;review=false;quiz();tick();break;case 'start':start(+v);break;
@@ -333,8 +347,19 @@ document.addEventListener('keydown',e=>{
  if(abc.includes(e.key.toUpperCase())&&!e.repeat)choose(e.key.toUpperCase());
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(current.pos+(e.key==='ArrowLeft'?-1:1))}
 });
+function openInitialLibrary(){
+ const params=new URLSearchParams(location.search);
+ if(!privateBuild&&params.get('topic')==='bi1')term='Big Idea 1';
+ home();tick();
+ if(privateBuild)return;
+ if(term)$('#library').scrollIntoView();
+ // Classroom links open setup only. Starting or replacing an attempt requires a click.
+ const slug=params.get('set');
+ const set=slug&&initialBank.find(t=>t.slug===slug);
+ if(set&&db.active?.id!==set.id)setup(set.id,true);
+}
 if(bank.every(t=>t.qs.every(q=>validKey(q,q.a)))){
- home();tick();setInterval(tick,1000);window.addEventListener('pageshow',tick);document.addEventListener('visibilitychange',tick)
+ openInitialLibrary();setInterval(tick,1000);window.addEventListener('pageshow',tick);document.addEventListener('visibilitychange',tick)
 }else{
  root.innerHTML='<section class="wrap results"><h1>Answer key required</h1><p>'+keyError+'</p></section>'
 }

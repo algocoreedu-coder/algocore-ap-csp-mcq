@@ -1,6 +1,286 @@
 // Original English practice sets. No local question bank is bundled here.
 window.QUIZZES = [
   {
+    "id": 8004,
+    "slug": "bi1-a",
+    "title": "Creative Development – Program Purpose",
+    "tag": "Big Idea 1 · Part A",
+    "kind": "topic",
+    "src": "AlgoCore Education · Original practice · 1.1 Collaboration · 1.2 Program Function and Purpose",
+    "qs": [
+      {
+        "n": 1,
+        "t": "A school app shows students which study rooms are free at the time they want to meet. Which statement describes the purpose of the app from a student's perspective?",
+        "c": [
+          "Compare two times in a list of bookings.",
+          "Display a green icon next to an available room.",
+          "Help a group find a place to meet without checking every room in person.",
+          "Store a room number and the start time of each booking."
+        ],
+        "a": "C",
+        "k": 1,
+        "why": "The purpose is the problem the student can solve. Comparing times and showing an icon describe how the app helps solve it."
+      },
+      {
+        "n": 2,
+        "t": "Two partners are developing a program that assigns volunteers to shifts. One partner is entering the code. Which action by the other partner would best support pair programming?",
+        "c": [
+          "Trace the proposed steps with a volunteer who has no available shifts and discuss what should happen.",
+          "Type a different solution silently and replace the first version at the end.",
+          "Check only the final screen after the program is submitted.",
+          "Take control of the keyboard whenever the partners disagree."
+        ],
+        "a": "A",
+        "k": 1,
+        "why": "A partner can check the reasoning as the code is written. A volunteer with no available shifts gives the pair a concrete case to discuss."
+      },
+      {
+        "n": 3,
+        "t": "An app uses a small triangle to open a menu. Several new users tap the page title instead. Which change would most directly address the problem and test whether it was solved?",
+        "c": [
+          "Move the triangle to a different corner and count the lines of code changed.",
+          "Add more options to the menu and ask the developers to list them.",
+          "Show users where to tap before repeating the task with the same screen.",
+          "Add the label Menu and ask new users to find a setting without hints."
+        ],
+        "a": "D",
+        "k": 1,
+        "why": "A labeled control makes the menu easier to identify. Observing new users without hints tests whether they can now find it independently."
+      },
+      {
+        "n": 4,
+        "t": "A greenhouse app receives a temperature reading from a sensor, compares it with a target, and sends a command to a fan. Which item is input to the app from another device?",
+        "c": [
+          "The command to switch on the fan",
+          "The temperature reported by the sensor",
+          "The result of comparing the two values",
+          "The warning the app displays to the gardener"
+        ],
+        "a": "B",
+        "k": 1,
+        "why": "The sensor supplies a reading to the app. The comparison occurs inside the app, and the command and warning are outputs."
+      },
+      {
+        "n": 5,
+        "t": "A drawing app saves a picture only when the user releases the pointer over the Save button. Which event should trigger the save procedure?",
+        "c": [
+          "The user moves the pointer onto the button.",
+          "The user presses the pointer down over the canvas.",
+          "The user releases the pointer over the Save button.",
+          "The program finishes writing the picture to storage."
+        ],
+        "a": "C",
+        "k": 1,
+        "why": "The event is the release over Save. Hovering or pressing elsewhere does not satisfy that condition. Writing the picture follows the event."
+      },
+      {
+        "n": 6,
+        "t": "A photo booth reads the text “3” and converts it to a number. It charges 4 credits per print and adds a single 2-credit setup fee per order. What total should it display for this order?",
+        "c": [
+          "9 credits",
+          "14 credits",
+          "18 credits",
+          "32 credits"
+        ],
+        "a": "B",
+        "k": 1,
+        "why": "Three prints cost 3 × 4 = 12 credits. The fee is charged once per order, so the total is 12 + 2 = 14."
+      },
+      {
+        "n": 7,
+        "t": "A rehearsal app starts with sound on. Each tap of a button switches the sound between on and off, then displays the new state. What appears after three taps, in order?",
+        "c": [
+          "On, Off, On",
+          "Off, Off, Off",
+          "On, On, Off",
+          "Off, On, Off"
+        ],
+        "a": "D",
+        "k": 1,
+        "why": "The first tap switches sound off before displaying the state. The next two taps turn it on and then off again."
+      },
+      {
+        "n": 8,
+        "t": "Two students both tap Undo once in a drawing program. One loses a line while the other loses a circle. Undo always removes the most recently added shape. What best explains the different results?",
+        "c": [
+          "The students had different drawing histories before tapping Undo.",
+          "Undo must choose a shape at random.",
+          "The two students must have tapped different controls.",
+          "A program can have only one output for each button, so one copy must be broken."
+        ],
+        "a": "A",
+        "k": 1,
+        "why": "The last shape is part of the saved state of each drawing. The same event can have different effects when the starting states differ."
+      },
+      {
+        "n": 9,
+        "t": "A team is making a map for new students who need to find their classrooms. Which TWO actions would provide evidence about how well the map meets those students' needs?",
+        "c": [
+          "Count the number of files in the project.",
+          "Observe new students trying to locate a classroom without assistance.",
+          "Ask students which symbols were confusing after they tried a route.",
+          "Ask the developer how many hours the map took to build."
+        ],
+        "a": "BC",
+        "k": 2,
+        "why": "Watching a task reveals where people struggle. Asking about symbols helps explain why. File counts and hours cannot show which symbols the students understand."
+      },
+      {
+        "n": 10,
+        "t": "A music practice app reads a target tempo from a slider and uses a clock to calculate each beat. It flashes a light on screen and sends a pulse to a wristband. Which TWO are outputs of the app?",
+        "c": [
+          "The flash on the screen",
+          "The slider value selected by the user",
+          "A clock reading received by the app",
+          "The pulse sent to the wristband"
+        ],
+        "a": "AD",
+        "k": 2,
+        "why": "The flash communicates with the user, and the pulse goes to another device. The slider value and clock reading enter the app as data."
+      }
+    ]
+  },
+  {
+    "id": 8005,
+    "slug": "bi1-b",
+    "title": "Creative Development – Design and Debugging",
+    "tag": "Big Idea 1 · Part B",
+    "kind": "topic",
+    "src": "AlgoCore Education · Original practice · 1.3 Program Design and Development · 1.4 Identifying and Correcting Errors",
+    "qs": [
+      {
+        "n": 1,
+        "t": "A robotics team is designing a speed control that should accept whole numbers from 1 through 5. Which requirement gives the team the clearest way to check what happens with an invalid entry?",
+        "c": [
+          "Changing speed should feel simple.",
+          "Entering 6 must display an error and leave the current speed unchanged.",
+          "The robot should usually move at a reasonable speed.",
+          "The speed control should work like other controls."
+        ],
+        "a": "B",
+        "k": 1,
+        "why": "The input, expected message and unchanged speed are all observable. A tester can decide whether the requirement was met."
+      },
+      {
+        "n": 2,
+        "t": "Users of a route planner misunderstand its arrival times. The team revises the existing labels, observes another group trying them, and revises the labels again. Which aspect of development does this best illustrate?",
+        "c": [
+          "Adding independent features in stages",
+          "Removing the need to test later versions",
+          "Running several instructions at the same time",
+          "Improving a design through repeated feedback and revision"
+        ],
+        "a": "D",
+        "k": 1,
+        "why": "The team returns to the same feature, revises it and tests again. This feedback cycle is iterative development."
+      },
+      {
+        "n": 3,
+        "t": "A team wants to build a garden planner incrementally. Which approach best illustrates incremental development?",
+        "c": [
+          "Release a working planting calendar, then add tested reminders and finally add a weather view.",
+          "Redraw the same icon several times after interviewing users.",
+          "Write every feature before running the program for the first time.",
+          "Have each developer build a separate copy of the entire planner."
+        ],
+        "a": "A",
+        "k": 1,
+        "why": "Each stage adds a working feature to the earlier version. Revising just one icon is an example of iteration."
+      },
+      {
+        "n": 4,
+        "t": "A student adapts a distance procedure from a permitted class resource. The student changes the result from meters to kilometers. Which documentation would be most useful to a classmate maintaining the program?",
+        "c": [
+          "Only the date on which the program was run",
+          "The final number of lines in the file",
+          "The source and author, what the procedure does, and how the units were changed",
+          "A list of the colors used by the code editor"
+        ],
+        "a": "C",
+        "k": 1,
+        "why": "Crediting the source identifies the borrowed work. Describing the inputs, purpose and unit change helps a future reader use the adapted procedure correctly."
+      },
+      {
+        "n": 5,
+        "t": "A warehouse must ship an order for free when its total is at least 50 credits. The code grants free shipping only when total > 50. Which order total exposes this error?",
+        "c": [
+          "50",
+          "49",
+          "51",
+          "100"
+        ],
+        "a": "A",
+        "k": 1,
+        "why": "Exactly 50 meets the rule, but 50 > 50 is false. Values below and above the boundary produce the expected decisions."
+      },
+      {
+        "n": 6,
+        "t": "A photo app accepts an image only when its width is at most 800 pixels. A developer corrects the condition to width ≤ 800. What should happen for widths of 799, 800 and 801 pixels, in that order?",
+        "c": [
+          "Accept, reject, reject",
+          "Reject, accept, accept",
+          "Accept, accept, accept",
+          "Accept, accept, reject"
+        ],
+        "a": "D",
+        "k": 1,
+        "why": "At most 800 includes 800 itself. Both 799 and 800 qualify. A width of 801 is above the limit."
+      },
+      {
+        "n": 7,
+        "t": "A program should report how many chairs remain. It starts with 24 chairs and reserves 6. It runs without stopping but displays 30 because it adds the reserved chairs to the starting count. What kind of error occurred?",
+        "c": [
+          "A syntax error",
+          "A logic error",
+          "A run-time error that stops execution",
+          "An overflow caused by a result too large to store"
+        ],
+        "a": "B",
+        "k": 1,
+        "why": "The instructions execute, but addition models the wrong operation. Subtracting the 6 reserved chairs from 24 would produce 18."
+      },
+      {
+        "n": 8,
+        "t": "A counter can store only unsigned 5-bit integers. It currently shows 29. A valid update adds 4. Why can the counter not store the exact new total?",
+        "c": [
+          "Five bits can represent only five different values.",
+          "An unsigned integer cannot represent an odd number.",
+          "The sum is 33, which exceeds the maximum stored value of 31.",
+          "The value 4 requires more than five bits."
+        ],
+        "a": "C",
+        "k": 1,
+        "why": "Five bits provide 32 patterns, representing 0 through 31. Both operands fit, but their sum exceeds the range. This is overflow."
+      },
+      {
+        "n": 9,
+        "t": "A game must allow teams of 2 through 6 players, inclusive. The code allows a team only when players > 2 AND players < 6. For which TWO team sizes does the program make the wrong decision?",
+        "c": [
+          "1",
+          "2",
+          "4",
+          "6"
+        ],
+        "a": "BD",
+        "k": 2,
+        "why": "Both endpoints should be accepted. The strict comparisons reject 2 and 6. Rejecting 1 and accepting 4 are correct."
+      },
+      {
+        "n": 10,
+        "t": "A shopping app used to double the quantity when a shopper edited a cart. A developer changes the update procedure. Which TWO tests best check that the bug was fixed and that a previously working action still works?",
+        "c": [
+          "Change an existing quantity from 2 to 3 and verify that the cart shows 3.",
+          "Check that the new procedure has fewer lines than the old one.",
+          "Add a different product once and verify that it appears once without changing other quantities.",
+          "Read the new procedure name and confirm that it mentions the cart."
+        ],
+        "a": "AC",
+        "k": 2,
+        "why": "Editing the quantity checks the original failure. Adding another product checks for an unintended change to working behavior. Neither a name nor a line count tests the result."
+      }
+    ]
+  },
+  {
     "id": 8001,
     "title": "Algorithms and Programming",
     "tag": "Big Idea 3",

@@ -1,6 +1,15 @@
 # AP CSP Multiple-Choice Practice
 
-An English-language practice site by AlgoCore Education. The public library has 30 original questions in three sets. Each question includes an explanation. These sets are independent practice material.
+An English-language practice site by AlgoCore Education. The public library has 50 original questions in five sets. Each question includes an explanation. These sets are independent practice material.
+
+## Big Idea 1 · Creative Development
+
+Students can [browse both public topics](https://algocoreedu-coder.github.io/algocore-ap-csp-mcq/?topic=bi1) or search for **BI1** in the library. No file is needed.
+
+- [Part A · Program Purpose](https://algocoreedu-coder.github.io/algocore-ap-csp-mcq/?set=bi1-a) covers collaboration, user needs, events, input and output.
+- [Part B · Design and Debugging](https://algocoreedu-coder.github.io/algocore-ap-csp-mcq/?set=bi1-b) covers development, documentation, test cases and errors.
+
+Each part opens the setup for a 10-question, 18-minute test. The clock starts when the student presses **Start**. For immediate feedback, select **Practice**. If the same set is already in progress, select **Resume practice**.
 
 ## Practice
 
